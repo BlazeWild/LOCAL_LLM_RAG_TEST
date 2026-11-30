@@ -309,11 +309,17 @@ def retrieve_context(query: str, expected_file: str, embed_model, qdrant, use_e5
 
 # ==================== MODEL RUNNERS ====================
 def split_thinking(text: str):
-    m = re.search(r"<(?:thought|think)>([\s\S]*?)</(?:thought|think)>", text)
-    if m:
-        thinking = m.group(1).strip()
-        visible = re.sub(r"<(?:thought|think)>[\s\S]*?</(?:thought|think)>", "", text).strip()
-        return thinking, visible
+    patterns = [
+        r"<(?:thought|think)>([\s\S]*?)</(?:thought|think)>",
+        r"<\|channel>thought\s*([\s\S]*?)<channel\|>",
+        r"<unused94>thought\s*([\s\S]*?)<unused95>",
+    ]
+    for pat in patterns:
+        m = re.search(pat, text)
+        if m:
+            thinking = m.group(1).strip()
+            visible = re.sub(pat, "", text).strip()
+            return thinking, visible
     return "", text.strip()
 
 
@@ -411,8 +417,9 @@ def run_gemma_suite(prepared_cases):
 
         new_ids = gen_ids[0][input_tokens:]
         total_out_tokens = int(new_ids.shape[0])
-        raw_text = tok_obj.decode(new_ids, skip_special_tokens=True)
-        thinking_text, visible_text = split_thinking(raw_text)
+        raw_with_special = tok_obj.decode(new_ids, skip_special_tokens=False)
+        thinking_text, visible_raw = split_thinking(raw_with_special)
+        visible_text = re.sub(r"<\|[^>]+\|>|<eos>|<bos>|<pad>|<end_of_turn>", "", visible_raw).strip()
         think_tokens = len(tok_obj.encode(thinking_text, add_special_tokens=False)) if thinking_text else 0
         answer_tokens = max(total_out_tokens - think_tokens, 0)
         tok_per_s = round(total_out_tokens / max(gen_ms / 1000.0, 1e-6), 2)
@@ -584,6 +591,28 @@ def save_reports(rows):
     status(f"Saved Report -> {md_path}")
 
 
+def push_results_to_github():
+    gh_token = get_secret("GITHUB_TOKEN") or get_secret("GH_TOKEN")
+    if not gh_token:
+        status("GITHUB_TOKEN not set; skipping auto-push. Files remain saved locally.")
+        return
+    try:
+        subprocess.run(["git", "-C", BASE_DIR, "config", "user.name", "Kaggle Benchmark"], check=True)
+        subprocess.run(["git", "-C", BASE_DIR, "config", "user.email", "benchmark@users.noreply.github.com"], check=True)
+        subprocess.run(["git", "-C", BASE_DIR, "add", "benchmark_results.csv", "benchmark_report.md"], check=True)
+        diff = subprocess.run(["git", "-C", BASE_DIR, "diff", "--cached", "--quiet"])
+        if diff.returncode == 0:
+            status("No new benchmark changes to commit.")
+            return
+        msg = f"Add Kaggle benchmark results ({datetime.now().strftime('%Y-%m-%d %H:%M')})"
+        subprocess.run(["git", "-C", BASE_DIR, "commit", "-m", msg], check=True)
+        remote_url = f"https://x-access-token:{gh_token}@github.com/BlazeWild/LOCAL_LLM_RAG_TEST.git"
+        subprocess.run(["git", "-C", BASE_DIR, "push", remote_url, "HEAD:main"], check=True)
+        status("Pushed benchmark_results.csv and benchmark_report.md to GitHub.")
+    except Exception as e:
+        status(f"GitHub auto-push warning: {e}")
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -620,10 +649,14 @@ def main():
     all_outputs = []
     if RUN_LOCAL_GEMMA:
         all_outputs.extend(run_gemma_suite(prepared_cases))
+        save_reports([{**r, **next(c["retrieval_meta"] for c in prepared_cases if c["id"] == r["case_id"]),
+                       "context_relevance": 0, "faithfulness": 0, "answer_relevance": 0,
+                       "nepali_legal_quality": 0, "reason": "Pending judge"} for r in all_outputs])
     all_outputs.extend(run_gemini_suite(prepared_cases))
 
     evaluated = judge_outputs(prepared_cases, all_outputs)
     save_reports(evaluated)
+    push_results_to_github()
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ Benchmark suite for **KanunKhata** Nepali legal RAG + document drafting on **Kag
 3. Under **Add-ons → Secrets**, add:
    - `HF_TOKEN` (Hugging Face token with access to Gemma 4)
    - `GEMINI_API_KEY` (Google AI Studio key for Gemini Flash + LLM-as-a-Judge)
+   - `GITHUB_TOKEN` *(optional)* — Personal Access Token (`repo` scope) so `benchmark_results.csv` and `benchmark_report.md` are automatically committed and pushed to GitHub when the run finishes.
 4. In the first notebook cell, run:
 
 ```python
