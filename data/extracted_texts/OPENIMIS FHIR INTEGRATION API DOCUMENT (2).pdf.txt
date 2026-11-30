@@ -1,0 +1,1314 @@
+=== PAGE 1 (fallback=False) ===
+OPENIMIS FHIR INTEGRATION DOCUMENT
+Ver 1.2
+March, 2020
+
+=== PAGE 2 (fallback=False) ===
+झ
+
+=== PAGE 3 (fallback=False) ===
+Table of Contents
+Document ८०0 ४०..................:००22202
+020० कम ययनममहयमयहयमयययहमहहययहहमयहहमयहहहयमहहयमहहयमहहबममममममममममहममनमममममममननना
+1.
+Introduction
+2
+1.1. Wf
+oT T=
+IY.
+1.2. Intended Audience and Reading Suggestions
+2
+2.
+FHIR and 6111- 111) [1
+2
+3.
+OpeniMIS FHIR API Specification
+4
+3.1./2] IU
+= 4 Tor) of [oo FY J
+3.2. Eligibility FHIR Resource and /21......::-7०००००००००००४००००००००००००००००००००००००००००००००००००००००००००
+०० 8
+3.3. Patient FHIR Resource and 13 11
+3.3.1.
+GET PATIENT USING PATIENT ए७॥0)................--०.००००००००००००००००७
+००३
+3.3.2.
+GET PATIENT USING PATIENT |0......:::::--7544२०००००००००००००००००००००००७
+डौ
+3.4. Claim FHIR Resource and /0|....: 777० ००००००००००००००० ००००००००००००००० ०० ००००००० ०० ०००००००० ०० ०००० ०००० डा
+3.4.2.
+GET CLAIM BY Claim 0७॥0.............--544447०००००००००००००००००००००००००००००००26
+3.4.3.
+GET CLAIM BY Claim ID..cceeiiriessssunneererssnssssnnnesessssssssssnsnnaneess 31
+3
+
+=== PAGE 4 (fallback=False) ===
+Document Control
+Document Name:
+OPENIMIS FHIR INTEGRATION DOCUMENT
+Nyaya Health Nepal
+(NHN)
+Document Version
+Date
+Created/Modified by | Remarks/Amendmen
+t
+4
+
+=== PAGE 5 (fallback=False) ===
+1.
+Introduction
+1.1. Purpose
+The purpose of the document is to describe necessary information for integrating software
+applications to OpenIMIS Software to initiate insurance claims.
+1.2 Intended Audience and Reading Suggestions
+The intended audience for this document comprises mainly software developers, software
+development managers or any other person with technical expertise in software development who
+is a technical partner or employee or has the approval for reading this document. And this process
+details are intended for the operations/ business managers of the companies having health care
+application.
+2. FHIR and OpenIMIS
+What is FHIR (Fast Healthcare Interoperability Resource)?
+It is an interoperability standard for electronic exchange of healthcare information developed by
+health level Seven International (HL7). FHIR was created with the complexity of healthcare data
+in mind, and takes a modern, internet-based approach to connecting different discrete
+elements.
+How FHIR Works?
+It is built upon the concept of “resources” — any content that is exchangeable — which are used
+as building blocks that can be incorporated in existing systems. Resources must have:
+eo
+A common definition and method of representation,A common set of metadata,A human
+readable part
+Resources can be in XML, JSON, HTTP, Atom, OAuth structure. Aim is to create a framework that
+can be used to extend and adapt resources and can be interpreted by any system, no matter
+how it was developed. It can be used in a variety of applications, including mobile apps, cloud
+communications, EHRs, and more.
+5
+
+=== PAGE 6 (fallback=False) ===
+Why FHIR ?
+Goal is to standardize the exchange of healthcare information, enabling healthcare providers
+and administrators to easily share patient information even when they're using different
+software systems. It eliminates the need to exchange individual documents or data back and
+forth between systems, while ensuring that disparate applications can point to the right
+information, and the same version of that information, simultaneously, which in turn offers the
+potential for several benefits, such as:
+७
+Easy implementation
+७
+Improves the speed of healthcare delivery by making data readily accessible
+७
+Standardizes and structures data for automated clinical support and other machine-based
+processing
+७
+Eliminates the time-consuming document-based exchange of information, feeding information
+directly into workflow.
+FHIR in OpenIMIS
+FHIR compatible resources in OpenIMIS are
+:
+७०
+FHIR - Claim
+७
+FHIR -
+ClaimResponse
+७ FHIR
+- Coverage
+७
+FHIR - Patient
+७
+FHIR - Practitioner
+७
+FHIR - Location
+७
+FHIR
+EligibilityRequest
+७
+FHIR
+EligibilityResponse
+७
+FHIR -
+CommunicationRequest
+This documentation refers to resources of FHIR STU3.
+6
+
+=== PAGE 7 (fallback=False) ===
+3. OpenIMIS FHIR Resources and APIs
+3.1 API Authentication
+URL : http://<openimis.host>/api/api_fhir/
+Method: Get
+Authentication type
+: Basic
+Authentication Parameters
+:
+Username: <value>
+Password: <value>
+Header Parameter
+:
+remote-user
+: <value>
+Response:
+{
+"Patient": "http://<openimis.host>/api/api_fhir/Patient/",
+"Location": "http://<openimis.host>/api/api_fhir/Location/",
+"PractitionerRole": "http://<openimis.host>/api/api_fhir/PractitionerRole/",
+"Practitioner": "http://<openimis.host>/api/api_fhir/Practitioner/",
+"Claim": "http://<openimis.host>/api/api_fhir/Claim/",
+"ClaimResponse": "http://<openimis.host>/api/api_fhir/ClaimResponse/",
+"CommunicationRequest": "http://<openimis.host>/api/api_fhir/CommunicationRequest/",
+"EligibilityRequest": "http://<openimis.host>/api/api_fhir/EligibilityRequest/",
+"Coverage": "http://<openimis.host>/api/api_fhir/Coverage/"
+}
+7
+
+=== PAGE 8 (fallback=False) ===
+3.2 FHIR ELIGIBILITY RESOURCE : POST REQUEST
+URL: http://<openimis.host>/api/api_fhir/EligibilityRequest/
+Authentication: AS IN #1
+Method: Post
+Reques Body:
+{
+"resourceType": "EligibilityRequest",
+"patient": {
+"reference": "Patient/<patiend_id>"
+} }
+=
+Em
+resource
+of the supplied coverage and for
+whom eligibility is sought.
+RESPONSE:
+{
+"resourceType": "EligibilityResponse",
+"insurance":
+[
+{
+"benefitBalance":
+[
+{
+"category": {
+"text": "<value>"
+}
+8
+
+=== PAGE 9 (fallback=False) ===
+"financial": [
+{
+"allowedMoney":
+{
+"value":<amt>
+J?
+"usedMoney": {
+"value": <amt>
+}
+}
+]
+}
+1,
+"contract":
+{
+"reference": "Contract/<Policy_id>/<Expiry_date>"
+}
+}
+Name
+Type
+Description
+resourceType
+DomainResource
+CoveragetEligibilityResponse
+resource
+BackBone Element
+Patient insurance information
+benefitBalance
+BackBone Element
+Benefit Summary
+category
+CodeableConcept
+Code to identify the general
+type of benefits under which
+products and services are
+provided
+allowedMoney
+Unsignedint |string| Money
+The quantity of the benefit
+which is permitted under the
+coverage
+usedMoney
+unsignedint| string| Money
+The quantity of the benefit
+which have been consumed to
+date
+9
+
+=== PAGE 10 (fallback=False) ===
+contract
+string
+A reference from the Insurer to
+which these services pertain to
+be used on further
+communication and as proof
+that the request occurred.
+Configuration required for extracting policy information in OpenlMIS server
+"stu3_fhir_eligibility_config": {
+"fhir_serializer": "PolicyEligibilityRequestSerializer"
+}
+3.3 Patient FHIR Resource and API
+3.3.1 GET PATIENT USING PATIENT UUID
+URL: http://<openimis.host.address>/api/api_fhir/Patient/<Patient
+UUID>
+Authentication: AS IN #1
+Method: GET
+Response Body:
+{
+"resourceType": "Patient",
+"address": [
+{
+"text": "<full address>",
+"type": "physical",
+"use": "<use-home/work>"
+2
+10
+
+=== PAGE 11 (fallback=False) ===
+{
+"text": " ",
+"type": "both",
+"use": "<use-home/work>"
+}
+1,
+"birthDate": "<date of birth>",
+"extension": [
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960069653/FHIR+extension+isHead",
+"valueBoolean": true
+}
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960331779/FHIR+extension+registrationDate",
+"valueString": "<registration-date>"
+}
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960495619/FHIR+extension+Location",
+"valueString": ""
+}
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960331788/FHIR+extension+Education",
+"valueString": ""
+}
+{
+11
+
+=== PAGE 12 (fallback=False) ===
+"https oe imis.atlassian.net/wiki/spaces/OP/pages/960135203/FHIE+extension+Profession",
+"valueString": ""
+}
+1,
+"gender": "<gender",
+"id": "<patient-uuid>",
+"identifier": [
+{
+"type": {
+"coding": [
+{
+"code": "ACSN",
+"system": "https://hl7.org/thir/valueset-identifier-type.html"
+}
+]
+),
+"use": "usual",
+"value": "<patient-uuid>"
+}
+{
+"type": {
+"coding": [
+{
+"code": "SB",
+"system": "https://hl7.org/thir/valueset-identifier-type.html"
+}
+]
+),
+12
+
+=== PAGE 13 (fallback=False) ===
+"use": "usual",
+"value": "<patient-id>"
+}
+1,
+"name": [
+{
+"family": "<family-name>",
+"given": [
+"<given-name>"
+1,
+"use": "usual"
+}
+1,
+"telecom": [
+{
+"system": "phone",
+"use": "home",
+"value": "<phone-number>"
+}
+{
+"system": "email",
+"use": "home",
+"value": "<email-id>"
+}
+]
+}
+3.3.2 GET PATIENT USING PATIENT ID
+URL: http://<openimis.host.address>/api/api_fhir/Patient/?identifier=<patient-id>
+13
+
+=== PAGE 14 (fallback=False) ===
+Authentication: AS IN #1
+Method: GET
+Response Body:
+{
+"resourceType": "Bundle",
+"entry": [
+{
+"fullUrl": "http://demoimis.ssf.gov.np/api/api_fhir/Patient/<patient-uuid>",
+"resource":
+{
+"resourceType": "Patient",
+"address":
+[
+{
+"text": "",
+"type": "physical",
+"use": "home"
+}
+],
+"birthDate": "<date of birth>",
+"extension":
+|
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960069653/FHIR+extension+isH
+ead",
+14
+
+=== PAGE 15 (fallback=False) ===
+"valueBoolean": true
+) /
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960331779/FHIR+extension+regi
+strationDate",
+"valueString": "<registration-date>"
+)/
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960495619/FHIR+extension+Loc
+ation",
+"valueString": ""
+) /
+{
+15
+
+=== PAGE 16 (fallback=False) ===
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960331788/FHIR+extension+Edu
+cation",
+"valueString": ""
+) /
+{
+"url":
+"https://openimis.atlassian.net/wiki/spaces/OP/pages/960135203/FHIE+extension+Prof
+ession",
+"valueString": ""
+}
+1,
+"gender": "<gender>",
+"id": "<patient-uuid>",
+"identifier":
+[
+{
+16
+
+=== PAGE 17 (fallback=False) ===
+"type": {
+"coding":
+[
+{
+"code": "ACSN",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+}
+"use": "usual",
+"value": "<patient-uuid>"
+}
+{
+"type": {
+17
+
+=== PAGE 18 (fallback=False) ===
+"coding":
+[
+{
+"code": "SB",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+}
+"use": "usual",
+"value": "<patient-id>"
+}
+1,
+"name":
+[
+{
+18
+
+=== PAGE 19 (fallback=False) ===
+"family": "<family-name>",
+"given":
+[
+"<given-name>"
+1,
+"use": "usual"
+1,
+"telecom":
+[
+"system": "phone",
+"use": "home",
+"value": "<phone-number>"
+12
+19
+
+=== PAGE 20 (fallback=False) ===
+{
+"system": "email",
+"use": "home",
+"value": "<email-id>"
+}
+1,
+"link": [
+{
+"relation": "self",
+"url": "http://demoimis.ssf.gov.np/api/api_fhir/Patient/?identifier=<patient-id>"
+}
+1,
+"total": 1,
+"type": "searchset"
+}
+3.4 CLAIM FHIR RESOURCES
+:
+3.4.1 GET ALL CLAIMS
+URL: http://<openimis.host.address>/api/api_fhir/Claim
+20
+
+=== PAGE 21 (fallback=False) ===
+Authentication: AS IN #1
+Method: GET
+Response Body:
+{
+"resourceType": "Bundle",
+"entry": [
+{
+"fullUrl": "http://<openimis.host.address>/api/api_fhir/Claim/<claim-uuid>"
+"resource": {
+"resourceType": "Claim",
+"billablePeriod": {
+"end": "<date>",
+"start": "<date>"
+)/
+"created": "<date>",
+"diagnosis": [
+{
+"diagnosisCodeableConcept": {
+"coding": [
+{
+"code": "<code>"
+}
+]
+}
+"sequence": 1,
+"type": |
+{
+21
+
+=== PAGE 22 (fallback=False) ===
+"text": "<icd-code>"
+}
+]
+}
+1,
+"हाहाहा": {
+"reference": "Practitioner/<practioner-uuid>"
+J?
+"facility": {
+"reference": "Location/<location-uuid>
+),
+"id": "<claim-uuid>",
+"identifier": [
+{
+"type": {
+"coding": [
+{
+"code": "ACSN",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+),
+"use": "usual",
+"value": "<claim-uuid>"
+}
+1,
+"information":
+[
+{
+22
+
+=== PAGE 23 (fallback=False) ===
+"category": {
+"text": "<category-type>"
+),
+"sequence": 1,
+"valueString": "<visit-type>"
+}
+1,
+"item": [
+{
+"category": {
+"text": "<category-type>"
+),
+"quantity": {
+"value": <amount>
+),
+"sequence": 1,
+"service": {
+"text": "<category-text>"
+),
+"unitPrice": {
+"value": <unit-amount>
+}
+}
+{
+"category": {
+23
+
+=== PAGE 24 (fallback=False) ===
+"text": "<category-type>"
+),
+"quantity": {
+"value": < quantity >
+),
+"sequence": 2,
+"service": {
+"text": "<category-text>"
+),
+"unitPrice": {
+"value": <unit-amount>
+}
+}
+1,
+"patient": {
+"reference": "Patient/<patient-uuid>
+J?
+"total": {
+"value":<amount>
+J?
+"type": {
+"text": "0"
+}
+}
+}
+24
+
+=== PAGE 25 (fallback=False) ===
+{..}
+}
+Name
+। Type
+Description
+resourceType
+Resource
+Contains a collection of
+resources
+billablePeriod
+Period(startDate, endDate)
+Relevant time frame for the
+claim
+diagnosis[x]
+Nature of illness or problem
+diagnosisCodeableConcept
+codableConcept
+enterer
+reference
+The party responsible for the
+entry of the Claim
+facility
+reference
+Facility where the products or
+services have been or will be
+provided
+Id,identifier
+Identifier
+Pre-assigned Claim number
+BackBone Element
+Product or service provided
+CodableConcept
+Benefit classification
+quantity
+SimpleQuantity
+Count of products or services
+positivelnt
+Item instance identifier
+service
+Date,Period
+Date or dates of service or
+product delivery
+patient
+Reference(Patient)
+The recipient of the products
+and services
+CodableConcept
+Category or discipline
+3.4.2 GET CLAIM BY Claim UUID
+URL: http://<openimis.host.address>/api/api_fhir/Claim/<Claim_UUID>
+Authentication: AS IN #1
+Method: GET
+RESPONSE:
+{
+"resourceType": "ClaimResponse",
+25
+
+=== PAGE 26 (fallback=False) ===
+"addltem": [
+{
+"sequencelinkld":
+[
+1
+1,
+"service": {
+"coding": [
+{
+"code": "<code>"
+}
+]
+}
+}
+{
+"sequencelinkld":
+[
+2
+1,
+"service": {
+"coding": [
+{
+"code": "<code>"
+}
+]
+}
+}
+{
+"sequencelinkld":
+[
+3
+1,
+"service": {
+"coding": [
+26
+
+=== PAGE 27 (fallback=False) ===
+{
+"code": "<service-type>"
+}
+]
+}
+}
+1,
+"created": "<date>",
+"id": "<claim-uuid>",
+"identifier": [
+{
+"type": {
+"coding": [
+{
+"code": "ACSN",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+}
+"use": "usual",
+"value": "<claim-uuid>"
+}
+{
+"type": {
+"coding": [
+{
+"code": "MR",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+}
+27
+
+=== PAGE 28 (fallback=False) ===
+"use": "usual",
+"value": "<value>"
+}
+1,
+"item": [
+{
+"adjudication": [
+{
+"category": {
+"text": "<category-type>"
+}
+"reason": {
+"coding": [
+{
+"code": "1"
+}
+1,
+"text": "<status>"
+}
+}
+1,
+"sequencelinkld": 1
+}
+{
+"adjudication": [
+{
+"category": {
+"text": "<category-type>"
+}
+"reason": {
+"coding": [
+28
+
+=== PAGE 29 (fallback=False) ===
+{
+"code": "1"
+}
+1,
+"text": "<status>"
+}
+}
+1,
+"sequencelinkld": 2
+}
+{
+"adjudication": [
+{
+"category": {
+"text": "<category-type>"
+}
+"reason": {
+"coding": [
+{
+"code": "1"
+}
+1,
+"text": "<status>"
+}
+}
+1,
+"sequencelinkld": 3
+}
+1,
+"outcome": {
+"coding": [
+29
+
+=== PAGE 30 (fallback=False) ===
+{
+"code": "4"
+}
+1,
+"text": "<status>"
+J?
+"request": {
+"reference": "Claim/<uuid>"
+}
+}
+Name
+। Type
+Description
+resourceType
+DomainResource
+Response to a claim
+predetermination or
+preauthorization
+addltem
+Backbone Element
+Insurer added line items
+sequencelLinkld
+positivelnt
+Claim item instance identifier
+service
+Date, Period
+Date or dates of service or
+product delivery
+identifier
+Business Identifier for a claim
+response
+Backbone Element
+Adjudication for claim line items
+adjudication
+Adjudication details
+category
+CodableConcept
+Type of adjudication
+information
+reason
+CodableConcept
+Explanation of adjudication
+outcome
+outcome
+code
+queued
+| complete
+| error
+|
+partial
+request
+Reference(Claim)
+Id of resource triggering
+adjudication
+3.4.3 GET CLAIM BY Claim ID
+URL: http://<openimis.host.address>/api/api_fhir/ClaimResponse?identifier=<Claim_id>
+Authentication: AS IN #1
+30
+
+=== PAGE 31 (fallback=False) ===
+Method: GET
+Response
+{
+"resourceType": "Claim",
+"billablePeriod": {
+"end": “<date>",
+"start": "<date>"
+}
+"created": "<date>",
+"diagnosis": [
+{
+"diagnosisCodeableConcept": {
+"coding":
+[
+{
+"code": "<code>"
+}
+]
+}
+"sequence": 1,
+"type: [
+{
+"text": "icd_0"
+}
+]
+}
+1,
+31
+
+=== PAGE 32 (fallback=False) ===
+"enterer": {
+"reference": "Practitioner/< Practitioner -uuid>"
+12
+"facility": {
+"reference": "Location/< Location-uuid>"
+12
+"id": "<claim-uuid>",
+"identifier":
+[
+{
+"type": {
+"coding":
+[
+{
+"code": "ACSN",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+1 2
+"use": "usual",
+"value": "<claim-uuid>"
+}
+1,
+"item":
+[
+{
+"category": {
+"text": "< category —text>"
+12
+32
+
+=== PAGE 33 (fallback=False) ===
+"quantity": {
+"value": <quanity>
+}
+"sequence": 1,
+"service": {
+"text": "<service-type>"
+}
+"unitPrice": {
+"value": <amount>
+}
+}
+1,
+"patient": {
+"reference": "Patient/<Patient-uuid>"
+}
+"total": {
+"value": <amount>
+}
+"type": {
+"text": "<type>"
+}
+}
+33
+
+=== PAGE 34 (fallback=False) ===
+3.4.5 Submit CLAIM
+URL: http://<openimis.host.address>/api/api_fhir/Claim
+Authentication: AS IN #1
+Method: POST
+Request body:
+{
+"resourceType":
+"Claim",
+"billablePeriod":
+{
+"end":
+"< billablePeriod-enddate>",
+"start":
+"<
+billablePeriod
+startdate>"
+}s
+"created":
+"<created date>,
+"diagnosis":
+[
+{
+"diagnosisCodeableConcept":
+{
+"coding":
+[
+{
+"code":
+"<ICD_Code>"
+}
+34
+
+=== PAGE 35 (fallback=False) ===
+]
+12
+"sequence":
+<sequence number>,
+"type":
+[
+{
+"text":
+"1८५७"
+}
+]
+}
+12
+"enterer":
+{
+"reference":
+"Practitioner/<enterer-UUID>"
+}s
+"facility":
+{
+"reference":
+"Location/<Location-UUID>"
+}s
+"id":
+"<uuid>",
+"identifier":
+[
+{
+"type":
+{
+"coding":
+[
+{
+"code":
+"ACSN",
+"system":
+"https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+12
+"use":
+"usual",
+"value":
+"<uuid>"
+35
+
+=== PAGE 36 (fallback=False) ===
+2
+{
+"type":
+{
+"coding":
+[
+{
+"code":
+"MR",
+"system":
+"https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+12
+"use":
+"usual",
+"value":
+"<value>"
+}
+12
+"item":
+[
+{
+"category":
+{
+"text":
+"<service
+or item>"
+12
+"quantity":
+{
+"value":
+<quantity-number>
+12
+"sequence":
+1,
+"service":
+{
+"text":
+"<service-name>"
+12
+"unitPrice":
+{
+"value":
+<unit price>
+}
+36
+
+=== PAGE 37 (fallback=False) ===
+)
+1
+"total":
+{
+"value":
+<Total_value sum of above items/services
+>
+2
+"patient":
+{
+"reference":
+"Patient/<Patient_uuid>"
+2
+"text":
+"<visit type
+:
+O>"
+)
+)
+Name
+। Type
+Description
+resourceType
+DomainResource
+A Claim resource or Bundle of
+claims, either as individual
+Claim resources or as Bundles
+each containing a single Claim
+plus referenced resources.
+billablePeriod
+Period
+Relevant time frame for the
+claim containing start and end
+date
+Backbone Element
+Pertinent diagnosis information
+diagnosisCodeableConcept
+Codable Concept
+Concept code
+-
+Positivelnt
+Diagnosis instance identifier
+type
+Codable Concept
+Timing or nature of the
+diagnosis
+enterer
+reference
+The party responsible for the
+entry of the Claim
+Bakbone Element
+Product or service provided
+37
+
+=== PAGE 38 (fallback=False) ===
+category
+Codable Concept
+Benefit classification
+quantity
+Simple Quantity
+Count of products or services
+positivelnt
+Item instance identifier
+service
+Codable Concept
+Billing, service, product, or drug
+code
+patient
+reference
+Patient receiving the products
+or services
+type
+CodableConcept
+The type of the diagnosis:
+admitting, principal, discharge
+Claim Response:
+{
+"resourceType": "ClaimResponse",
+"addltem":
+|
+{
+"sequencelinkld":
+[
+<sequence number>
+1,
+"service": {
+"coding": [
+{
+"code": "<service/item-code>"
+38
+
+=== PAGE 39 (fallback=False) ===
+}
+]
+}
+}
+1,
+"created": "<created-date>",
+"id": "<id>",
+"identifier":
+[
+{
+"type":
+[
+"coding": [
+{
+"code": "ACSN",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+}
+]
+}
+"use": "usual",
+"value": "<value>"
+}
+{
+"type":
+[
+"coding": [
+{
+"code": "MR",
+"system": "https://hl7.org/fhir/valueset-identifier-type.html"
+39
+
+=== PAGE 40 (fallback=False) ===
+}
+]
+}
+"use": "usual",
+"value": "<Claim code returned value>"
+}
+1,
+"item":
+[
+{
+"adjudication": [
+{
+"category": {
+"text": "general"
+}
+"reason": {
+"coding":
+[
+{
+"code": "<code-number>"
+}
+1,
+"text": "<status-passed/rejected>"
+}
+}
+1,
+"sequencelinkld": <sequence number>
+}
+40
+
+=== PAGE 41 (fallback=False) ===
+1,
+"outcome": {
+"coding":
+[
+{
+"code": "<code-number>"
+}
+1,
+"text": "<claim status - checked, processed, valuated>"
+12
+"request":
+{
+"reference": "Claim/<Claim-UUID>"
+}
+}
+Name
+। Type
+Description
+resourceType
+DomainResource
+Response to a claim
+predetermination or
+preauthorization
+addltem
+Backbone Element
+Insurer added line items
+sequencelLinkld
+positivelnt
+Claim item instance identifier
+service
+Date, Period
+Date or dates of service or
+product delivery
+identifier
+Business Identifier for a claim
+response
+Backbone Element
+Adjudication for claim line items
+adjudication
+Adjudication details
+category
+CodableConcept
+Type of adjudication
+information
+reason
+CodableConcept
+Explanation of adjudication
+outcome
+outcome
+code
+queued
+| complete
+| error
+|
+partial
+41
+
+=== PAGE 42 (fallback=False) ===
+request
+Reference(Claim)
+Id of resource triggering
+adjudication
+42
+

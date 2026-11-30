@@ -1,0 +1,367 @@
+=== PAGE 1 (fallback=False) ===
+Nepal Health Insurance Board Insurance Integration
+Hospital Side Process, Documents, Rules and Real Workflow
+Prepared for hospital ERP insurance planning and operational readiness
+1. Purpose
+This document explains what the hospital must prepare and operate to integrate Nepal Health Insurance Board
+insurance flow with an existing hospital ERP. It focuses on hospital side work, process ownership, required
+documents, insurance claim rules, and practical workflow. It is not a source code implementation document.
+2. Executive Summary
+०
+The hospital verifies the patient insurance number through IMIS or an official HIB mechanism.
+०
+The hospital provides OPD, emergency, IPD, lab, radiology, pharmacy, procedure or surgical services as per
+HIB rules.
+०
+The hospital prepares a claim using HIB item codes, service codes, diagnosis, visit type, ceiling rates,
+capping rules and required documents.
+०
+The hospital submits the claim to IMIS through API, approved file upload, or manual IMIS entry based on
+access provided by HIB.
+०
+HIB or IMIS side checks, reviews, approves, rejects, valuates and processes payment. The hospital does not
+approve its own claim.
+०
+HIB pays the approved amount to the hospital. The hospital reconciles claimed, approved, rejected, adjusted
+and paid amounts in accounts.
+3. Hospital Side Roles
+Role
+~~
+|] main Responsibilit
+Hospital Management
+Obtain HIB service provider approval, approve SOP, assign
+focal
+person, monitor claim and
+payment
+performance.
+Insurance Desk or Claim Administrator
+Verify insurance, prepare claim, review documents, submit
+claim, track rejection and resubmission.
+Reception or Billing
+Identify insured patient, register visit type, separate
+insurance and cash
+payable items.
+Doctor
+Enter diagnosis, prescription, referral details, procedure
+notes and clinical justification.
+Lab, Radiology, Pharmacy and Procedure Units
+Provide services, issue reports or medicines, ensure item
+and service mapping
+is correct.
+Nursing and Ward Team
+Maintain admission, bed, ICU, treatment, discharge and
+ward stay
+details for IPD.
+Accountant
+Record insurance receivable, HIB payment settlement,
+rejected amount and adjustment.
+IT or Software Vendor
+Configure master data, user roles, reporting, document
+upload, audit logs and integration credentials provided by
+HIB.
+4. Real Hospital Insurance Flow
+1. Patient arrives and says he or she has HIB insurance.
+2. Reception or insurance desk enters insurance number or scans digital card if available.
+Hospital Insurance Integration Planning Document
+
+=== PAGE 2 (fallback=False) ===
+3. Hospital verifies policy validity, patient details, active status, remaining benefit and referral requirement using
+IMIS or official HIB channel.
+4. If valid, hospital creates an insurance encounter for OPD, Emergency, Referral or IPD. If invalid, patient is
+treated as cash or non-insurance case.
+5. Doctor records main diagnosis, secondary diagnosis if needed, prescription, orders and clinical notes.
+6. Lab, radiology, pharmacy, procedure and ward services are delivered and captured against the same
+insurance encounter.
+7. System or insurance desk prepares claim lines using HIB service code or item code, HIB ceiling amount,
+quantity and capping rule.
+8. Non-covered items, excluded government funded services and non-claimable upgrades are separated from the
+insurance claim.
+9. Insurance desk checks mandatory documents, diagnosis, NMC number, referral sheet, digital bill, prescription,
+reports and discharge summary where applicable.
+10. Claim is submitted to IMIS by API, file upload, or manual entry depending on the official access provided by
+HIB.
+11. IMIS or HIB side performs automatic checks, medical review, rejection or approval, valuation and payment
+processing.
+12. Hospital tracks claim status, corrects rejected claims if allowed, and reconciles HIB payment against claim
+receivable.
+5. Hospital Side Tasks Before Go Live
+Area
+Hospital
+side action
+HIB onboarding
+Confirm hospital is listed or contracted as HIB service
+provider. Obtain HF code, IMIS login and claim administrator
+role.
+Access and credentials
+Request official
+IMIS portal access and separate API or
+integration credentials if API integration is allowed.
+Master data
+Collect and maintain HIB service list, medicine list, item
+codes, service codes, diagnosis codes, ceiling rates,
+ackages and capping
+rules.
+Service mapping
+Map every hospital service, test, package, procedure and
+medicine to HIB code and approved ceiling rate.
+Billing rule setup
+Define covered amount, patient copayment, non-covered
+amount, hospital adjustment and claimable amount rules.
+Document process
+Prepare checklist for OPD, ER, IPD, pharmacy, lab,
+radiology, referral, surgery
+and discharge documents.
+Internal review
+Create hospital claim review process before submission to
+avoid rejection due to missing diagnosis, wrong code or
+missing
+document.
+Claim submission
+Decide submission method: API, file export or manual entry.
+Keep
+complete submission logs.
+Rejection handling
+Maintain rejection reason, correction process, resubmission
+process and claim lock rules.
+Payment settlement
+Record claimed, approved, rejected, adjusted and paid
+amounts. Reconcile with bank and HIB
+payment advice.
+Training
+Train reception, doctor, pharmacy, lab, billing, claim desk
+and accountant with insurance SOP.
+Audit and compliance
+Keep original documents, claim logs, user logs and report
+trail for HIB inspection.
+Hospital Insurance Integration Planning Document
+
+=== PAGE 3 (fallback=False) ===
+6. Documents Required
+6.1 Documents to Collect from HIB or IMIS
+०
+Service provider agreement or listing confirmation.
+०
+Hospital HF code or IMIS health facility code.
+०
+IMIS user credentials for authorized hospital staff.
+०
+API or integration credentials, API documentation, test environment and production access if API is allowed.
+०
+Latest Benefit Package or Suvidha Thaili including service, medicine, package, ceiling and capping details.
+०
+Claim required documents and procedure guideline.
+०
+Referral protocol and first service point rules.
+०
+Copayment guideline and any latest implementation circular.
+०
+Payment settlement format and service provider payment notice format.
+०
+Latest notices related to digital card, private provider rules, referral schedule and implementation dates.
+6.2 Documents to Prepare from Hospital Side
+०
+Hospital registration and license documents.
+०
+PAN or VAT certificate if required by HIB contract and accounting process.
+०
+Authorized focal person letter with name, designation, mobile number and email.
+०
+Staff list requiring IMIS access with role requested.
+०
+Hospital service master, rate list, pharmacy medicine master and procedure master.
+०
+Bank account details for reimbursement settlement.
+०
+Official request letter for IMIS login and API integration access.
+०
+Server public IP and software vendor details if API whitelisting is required.
+०
+Internal SOP for insurance patient registration, claim preparation, submission and payment settlement.
+०
+Claim review checklist, rejection register, payment reconciliation sheet and training guide.
+7. Main Claim Rules to Follow
+‘'Rtle
+1 Practical meaning
+Insurance validity
+Do not validate only by number format. Confirm active
+policy, patient match, balance and referral rule through IMIS
+or official HIB
+process.
+Claim rate
+Use HIB
+ceiling or package rate as claim base. Do not claim
+hospital selling
+price if it is higher than HIB ceiling.
+Hospital price higher than HIB rate
+Example: hospital price NPR 500 and HIB ceiling NPR 400.
+Claim base is NPR 400. Difference should not be charged to
+patient unless HIB
+rule or contract allows it.
+Copayment
+If applicable, patient pays copayment on the HIB allowed
+amount. HIB FAQ states 10 percent in government service
+providers and 20 percent in non-government service
+providers, with exemptions as specified.
+Medicine tender rule
+If medicine is procured through tender, reimbursement can
+be claimed up to 20 percent above tender rate, but never
+above the listed ceiling. Otherwise listed ceiling applies.
+Capping rule
+Respect per visit, 3 month, 6 month and yearly capping.
+Same capped service should normally not be claimed again
+within the capping period for the same insured patient.
+OPD rule
+OPD charge is NPR 50 per patient or hospital visit. Follow-
+up within one week is covered under the initial OPD charge.
+Investigations, procedures and medicines are fee-for-
+service.
+Emergency rule
+ER charge is NPR 100 per visit. Emergency services are
+fee-for-service. No capping applies in emergency cases, but
+government funded items cannot be claimed. Discharge
+medicines from ER are allowed for 7 days only.
+IPD rule
+Medical IPD is fee-for-service per hospitalization day but
+total claim must not exceed package ceiling. Comorbidit
+Hospital Insurance Integration Planning Document
+
+=== PAGE 4 (fallback=False) ===
+claim
+is limited to maximum 50 percent of respective
+comorbidity
+package.
+Surgery rule
+Surgical claim uses operation charge plus related fee-for-
+service items within package ceiling. If more than one
+surgery is done in same OT setup, primary procedure may
+be claimed fully
+and next procedure at 50 percent.
+No additional charge
+For IPD, claim must be within ceiling and no additional
+charge from insured patient is allowed except copayment if
+applicable.
+Exclusions
+Government funded vertical program services, free or
+essential drug programs, safe motherhood, family planning
+and private cabin or private ward upgrades should not be
+claimed through HIB.
+8. Claim Document Checklist
+Claim type
+Documents and data to maintain
+Insurance verification, OPD ticket, attending doctor NMC
+number, diagnosis, prescription, referral sheet if applicable,
+rocedure note if applicable, digital bill.
+Emergency
+Emergency record, attending doctor NMC number,
+diagnosis, prescription, procedure note if any, digital bill,
+emergency
+discharge medication details if any.
+Lab and Radiology
+Doctor order, test or imaging report, HIB service code,
+digital bill, clinical indication if required.
+Pharmacy
+Prescription, medicine issue details, item code, quantity,
+ceiling rate, batch detail if needed, digital bill.
+co Admission record, ward or ICU stay duration, final diagnosis,
+discharge summary, medicine and service details, OT notes,
+procedure notes, CT or MRI notes where applicable.
+Referral
+Referral sheet as per protocol, source facility details, referral
+reason and linked encounter.
+Payment settlement
+Claim number, IMIS reference, claimed amount, approved
+amount, rejected amount, paid amount, bank reference and
+ayment date.
+9. Functional Capabilities Required in Hospital ERP
+०
+Insurance setup with HF code, IMIS user role mapping and provider type.
+०
+Patient insurance verification screen with active, expired, not found, balance and referral result.
+०
+Insurance encounter for OPD, ER, Referral and IPD.
+०
+Service, medicine, package and diagnosis mapping with HIB code and ceiling amount.
+०
+Coverage calculator showing hospital rate, HIB ceiling, copayment, patient payable, hospital adjustment and
+claim amount.
+०
+Claim basket collecting services from OPD, lab, radiology, pharmacy, procedure, ward and discharge.
+०
+Internal claim review workflow before submission.
+०
+Claim submission tracking for API, file upload or manual entry.
+०
+Claim status tracking: draft, submitted, checked, rejected, processed, valuated, paid and partially paid.
+०
+Rejection correction and resubmission tracking.
+०
+HIB payment settlement and insurance receivable reports.
+०
+Audit logs for verification, claim preparation, submission, edits and payment settlement.
+10. Payment and Accounting Flow
+The hospital should treat insurance claim as receivable, not immediate cash. HIB pays only approved amount
+after claim review and valuation. The difference between claimed amount and approved amount must be tracked
+as rejection, adjustment or correction pending based on HIB response.
+Hospital Insurance Integration Planning Document
+
+=== PAGE 5 (fallback=False) ===
+[Stage
+=
+~~] Hospital accounting action
+Create insurance receivable for claimable amount.
+Claim submitted
+Lock submitted claim from normal edits and store
+submission log.
+Claim approved or rejected
+Update approved amount, rejected amount and rejection
+reason from IMIS or HIB report.
+Record bank receipt and clear insurance receivable.
+Partial payment
+Keep unpaid or rejected amount visible in claim ageing and
+rejection report.
+11. Practical Implementation Approach
+०
+Start with internal insurance workflow and manual verification if API access is not yet available.
+०
+Build mapping and coverage calculation first, because wrong mapping causes wrong claims and rejection.
+०
+Do not wait for final API to design claim workflow. Keep an integration adapter so the same claim can later be
+sent through APL.
+०
+Before go live, run test claims for OPD, ER, IPD, lab, pharmacy, surgery, referral, non-covered item, capped
+item and partial payment.
+०
+Before production, confirm the latest HIB rules, API access, copayment applicability and provider contract in
+writing.
+12.
+Immediate Action Checklist
+1. Confirm hospital HIB service provider status.
+2. Request HF code, IMIS login and API access if needed.
+3. Collect latest Benefit Package, claim procedure, referral protocol and copayment guideline.
+4. Prepare hospital focal person and user role list.
+5. Prepare official letter to HIB or IMIS administrator for credentials and integration access.
+6. Create service and medicine mapping sheet.
+7. Define claim review and document checklist.
+8. Train insurance desk, doctors, billing, lab, radiology, pharmacy and accountant.
+9. Test real claim examples before production go live.
+10. Set monthly reconciliation process for submitted, rejected, approved and paid claims.
+13. Reference Documents and Source Links
+०
+Latest Benefit Package, third amendment 2083: https://hib.gov.np/content/317/latest-updated-benefit-
+package-may-2026/
+०
+Claim required documents and procedure: https://hib.gov.np/content/182/regarding-documents-procedures-
+that-claim-2080-03/
+०
+HIB FAQ for copayment: https://hib.gov.np/faq/
+०
+IMIS login portal: https://imis.hib.gov.np/
+०
+openIMIS manual PDF: https://imis.hib.gov.np/Manual/IMIS_manual.pdf
+०
+openIMIS Nepal interoperability information: https://openimis.org/nepal
+०
+Uploaded references in this chat: IMIS manual (1).pdf and
+Latest_updated_Benefit_Packages_May2026_7zh2pof.pdf
+Hospital Insurance Integration Planning Document
+

@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+benchmark_results.csv
+benchmark_report.md
+qdrant_tmp/
+hf_cache/
