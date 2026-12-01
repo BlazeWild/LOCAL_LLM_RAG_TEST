@@ -97,8 +97,10 @@ JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-3.1-flash-lite").strip()
 DEFAULT_EMBED = "BAAI/bge-m3" if torch.cuda.is_available() else "intfloat/multilingual-e5-small"
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", DEFAULT_EMBED).strip()
 
-MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "4096"))
-TEMPERATURE = float(os.getenv("TEMPERATURE", "0.0"))
+MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "8192"))
+TEMPERATURE = float(os.getenv("TEMPERATURE", "0.2"))
+TOP_P = float(os.getenv("TOP_P", "0.9"))
+REPETITION_PENALTY = float(os.getenv("REPETITION_PENALTY", "1.1"))
 ENABLE_THINKING = env_bool("ENABLE_THINKING", True)
 LOAD_IN_4BIT = env_bool("LOAD_IN_4BIT", True)
 RUN_LOCAL_GEMMA = env_bool("RUN_LOCAL_GEMMA", torch.cuda.is_available())
@@ -113,7 +115,7 @@ RAG_SYSTEM_PROMPT = """तपाईं नेपालको अदालती 
 
 नियमहरू:
 1. तल दिइएको "सन्दर्भ सामग्री (Retrieved Context)" को आधारमा मात्र उत्तर वा मस्यौदा तयार गर्नुहोस्। सन्दर्भमा नभएको मिति, दफा, रकम वा फैसला अनुमान नगर्नुहोस्।
-2. प्रत्येक मुख्य तथ्यको पछाडि स्रोत फाइल र पृष्ठ नम्बर `[source, p.X]` ढाँचामा अनिवार्य उल्लेख गर्नुहोस्।
+2. प्रत्येक मुख्य तथ्यको पछाडि सन्दर्भको शीर्षकमा दिइएको वास्तविक फाइलको नाम र पृष्ठ नम्बर `[फाइलको_नाम.pdf p.X-Y]` ढाँचामा अनिवार्य उल्लेख गर्नुहोस् ("source" शब्द नलेख्नुहोस्)।
 3. सन्दर्भ नेपाली वा अंग्रेजी जुनसुकै भाषामा भए पनि, प्रयोगकर्ताको प्रश्नको भाषामा स्पष्ट, शुद्ध र पूर्ण कानुनी उत्तर दिनुहोस्।
 4. यदि मस्यौदा (निवेदन/प्रत्युत्तर/सूचना) तयार गर्न भनिएको छ र आवश्यक तथ्य (नाम, ठेगाना, मुद्दा नम्बर आदि) सन्दर्भमा छैनन् भने `{{placeholderName}}` ढाँचा प्रयोग गर्नुहोस्।"""
 
@@ -310,16 +312,30 @@ def retrieve_context(query: str, expected_file: str, embed_model, qdrant, use_e5
 # ==================== MODEL RUNNERS ====================
 def split_thinking(text: str):
     patterns = [
-        r"<(?:thought|think)>([\s\S]*?)</(?:thought|think)>",
+        r"<\|channel\|>thought\s*([\s\S]*?)<\|channel\|>",
         r"<\|channel>thought\s*([\s\S]*?)<channel\|>",
+        r"<(?:thought|think)>([\s\S]*?)</(?:thought|think)>",
         r"<unused94>thought\s*([\s\S]*?)<unused95>",
     ]
     for pat in patterns:
         m = re.search(pat, text)
         if m:
             thinking = m.group(1).strip()
-            visible = re.sub(pat, "", text).strip()
+            visible = re.sub(pat, "", text, count=1).strip()
             return thinking, visible
+
+    # Fallback if generation was truncated before the closing thinking tag
+    unclosed_patterns = [
+        r"<\|channel\|>thought\s*([\s\S]*)$",
+        r"<\|channel>thought\s*([\s\S]*)$",
+        r"<(?:thought|think)>([\s\S]*)$",
+        r"<unused94>thought\s*([\s\S]*)$",
+    ]
+    for pat in unclosed_patterns:
+        m = re.search(pat, text)
+        if m:
+            return m.group(1).strip(), ""
+
     return "", text.strip()
 
 
@@ -405,14 +421,18 @@ def run_gemma_suite(prepared_cases):
         inputs = tok_obj(prompt_text, return_tensors="pt").to(model.device)
         input_tokens = int(inputs["input_ids"].shape[1])
 
+        gen_kwargs = {
+            "max_new_tokens": MAX_NEW_TOKENS,
+            "do_sample": TEMPERATURE > 0,
+            "repetition_penalty": REPETITION_PENALTY,
+        }
+        if TEMPERATURE > 0:
+            gen_kwargs["temperature"] = TEMPERATURE
+            gen_kwargs["top_p"] = TOP_P
+
         t_gen = time.perf_counter()
         with torch.no_grad():
-            gen_ids = model.generate(
-                **inputs,
-                max_new_tokens=MAX_NEW_TOKENS,
-                do_sample=TEMPERATURE > 0,
-                temperature=TEMPERATURE if TEMPERATURE > 0 else None,
-            )
+            gen_ids = model.generate(**inputs, **gen_kwargs)
         gen_ms = (time.perf_counter() - t_gen) * 1000
 
         new_ids = gen_ids[0][input_tokens:]
@@ -420,6 +440,8 @@ def run_gemma_suite(prepared_cases):
         raw_with_special = tok_obj.decode(new_ids, skip_special_tokens=False)
         thinking_text, visible_raw = split_thinking(raw_with_special)
         visible_text = re.sub(r"<\|[^>]+\|>|<eos>|<bos>|<pad>|<end_of_turn>", "", visible_raw).strip()
+        if not visible_text and thinking_text:
+            visible_text = "[ERROR: Truncated inside thinking block before final answer]"
         think_tokens = len(tok_obj.encode(thinking_text, add_special_tokens=False)) if thinking_text else 0
         answer_tokens = max(total_out_tokens - think_tokens, 0)
         tok_per_s = round(total_out_tokens / max(gen_ms / 1000.0, 1e-6), 2)
