@@ -89,9 +89,10 @@ def status(msg: str):
 
 # ==================== CONFIGURATION ====================
 HF_TOKEN = get_secret("HF_TOKEN")
-GEMINI_API_KEY = get_secret("GEMINI_API_KEY")
+GEMINI_API_KEY = get_secret("GEMINI_API_KEY") or get_secret("GOOGLE_API_KEY")
 
-GEMMA_MODEL_ID = os.getenv("GEMMA_MODEL_ID", "google/gemma-4-12b-it").strip()
+# GEMMA_MODEL_ID = os.getenv("GEMMA_MODEL_ID", "google/gemma-4-12b-it").strip()
+GEMMA_MODEL_ID = os.getenv("GEMMA_MODEL_ID", "google/gemma-4-31b-it").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-3.1-flash-lite").strip()
 DEFAULT_EMBED = "BAAI/bge-m3" if torch.cuda.is_available() else "intfloat/multilingual-e5-small"
@@ -104,6 +105,9 @@ REPETITION_PENALTY = float(os.getenv("REPETITION_PENALTY", "1.1"))
 ENABLE_THINKING = env_bool("ENABLE_THINKING", True)
 LOAD_IN_4BIT = env_bool("LOAD_IN_4BIT", True)
 RUN_LOCAL_GEMMA = env_bool("RUN_LOCAL_GEMMA", torch.cuda.is_available())
+RUN_GEMINI = env_bool("RUN_GEMINI", False)
+RUN_JUDGE = env_bool("RUN_JUDGE", False)
+OUTPUT_SUFFIX = os.getenv("OUTPUT_SUFFIX", "_31b" if "31b" in GEMMA_MODEL_ID.lower() else "").strip()
 
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
@@ -122,24 +126,28 @@ RAG_SYSTEM_PROMPT = """तपाईं नेपालको अदालती 
 TEST_CASES = [
     {
         "id": "nkp_precedent_verdict",
+        "title": "Supreme Court Precedent Verdict (Decision No. 8610)",
         "type": "rag_qa",
         "query": "सर्वोच्च अदालतले परमादेश रिट (निर्णय नं. ८६१०) मा के आदेश दियो, कुन मितिको निर्णय बदर गरियो, र मुद्दाको मुख्य विषयवस्तु के थियो?",
         "expected_file": "1785743885101-924685763-nkp-200-200-part196.pdf",
     },
     {
         "id": "act_amendments_timeline",
+        "title": "Act Amendments Timeline (Water Ship Registration Act, 2027)",
         "type": "rag_qa",
         "query": "पानी जहाज दर्ता ऐन, २०२७ कहिले लालमोहर र प्रकाशन भयो, र यसमा हालसम्म कुन कुन ऐनद्वारा कहिले कहिले संशोधन गरियो?",
         "expected_file": "1786621670672-933234566-file.pdf",
     },
     {
         "id": "judges_leave_and_benefits",
+        "title": "Judges Leave & Benefits",
         "type": "rag_qa",
         "query": "उच्च अदालत तथा जिल्ला अदालतका न्यायाधीशहरूको प्रसूति स्याहार बिदा र पारिश्रमिक/बिदा सम्बन्धी कानुनी व्यवस्था के छ?",
         "expected_file": "1786621980359-434549014-......pdf",
     },
     {
         "id": "rag_grounded_drafting",
+        "title": "RAG-Grounded Legal Drafting (Application)",
         "type": "rag_draft",
         "query": (
             "सन्दर्भमा रहेको सर्वोच्च अदालतको परमादेश नजीर (निर्णय नं. ८६१०, परिपत्रको आधारमा मात्र कर/रोक लगाउन नहुने सिद्धान्त) "
@@ -439,7 +447,7 @@ def run_gemma_suite(prepared_cases):
         total_out_tokens = int(new_ids.shape[0])
         raw_with_special = tok_obj.decode(new_ids, skip_special_tokens=False)
         thinking_text, visible_raw = split_thinking(raw_with_special)
-        visible_text = re.sub(r"<\|[^>]+\|>|<eos>|<bos>|<pad>|<end_of_turn>", "", visible_raw).strip()
+        visible_text = re.sub(r"<\|[^>]+\|>|<turn\|>|<eos>|<bos>|<pad>|<end_of_turn>", "", visible_raw).strip()
         if not visible_text and thinking_text:
             visible_text = "[ERROR: Truncated inside thinking block before final answer]"
         think_tokens = len(tok_obj.encode(thinking_text, add_special_tokens=False)) if thinking_text else 0
@@ -458,6 +466,7 @@ def run_gemma_suite(prepared_cases):
             "gen_ms": round(gen_ms, 1),
             "peak_vram_gib": peak_total_gib,
             "peak_per_gpu": json.dumps(peak_per_gpu),
+            "thinking": thinking_text,
             "answer": visible_text,
         })
         status(
@@ -550,7 +559,7 @@ def judge_outputs(prepared_cases, model_outputs):
     evaluated = []
     for row in model_outputs:
         case = case_map[row["case_id"]]
-        if GEMINI_API_KEY and not row["answer"].startswith("[ERROR:"):
+        if RUN_JUDGE and GEMINI_API_KEY and not row["answer"].startswith("[ERROR:"):
             prompt = (
                 f"Query: {case['query']}\n\nRetrieved Context:\n{case['ctx_str']}\n\n"
                 f"Model ({row['model']}) Answer:\n{row['answer']}"
@@ -579,7 +588,8 @@ def judge_outputs(prepared_cases, model_outputs):
 
 
 def save_reports(rows):
-    csv_path = os.path.join(BASE_DIR, "benchmark_results.csv")
+    csv_name = f"benchmark_results{OUTPUT_SUFFIX}.csv"
+    csv_path = os.path.join(BASE_DIR, csv_name)
     fields = [
         "case_id", "model", "retrieval_rank", "retrieval_ms", "context_chars",
         "input_tokens", "thinking_tokens", "answer_tokens", "total_out_tokens",
@@ -591,7 +601,9 @@ def save_reports(rows):
         writer.writeheader()
         writer.writerows(rows)
 
-    md_path = os.path.join(BASE_DIR, "benchmark_report.md")
+    case_info = {c["id"]: c for c in TEST_CASES}
+    md_name = f"benchmark_report{OUTPUT_SUFFIX}.md"
+    md_path = os.path.join(BASE_DIR, md_name)
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("# KanunKhata Benchmark Report: Gemma 4 vs. Gemini Flash\n\n")
         f.write(f"- **Embedding:** `{EMBEDDING_MODEL}` | **Chunking:** `{CHUNK_SIZE}/{CHUNK_OVERLAP}` cross-page | **Qdrant HNSW:** `m=16, ef_construct=100`\n")
@@ -599,15 +611,27 @@ def save_reports(rows):
         f.write("| Case | Model | Rank | Retr (ms) | In Tok | Out Tok (Think) | Tok/s | Gen (ms) | Peak VRAM (GiB) | Ctx | Faith | Ans | Nepali |\n")
         f.write("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n")
         for r in rows:
+            title = case_info.get(r["case_id"], {}).get("title", r["case_id"])
             f.write(
-                f"| {r['case_id']} | `{r['model']}` | {r['retrieval_rank']} | {r['retrieval_ms']} | "
+                f"| {title} | `{r['model']}` | {r['retrieval_rank']} | {r['retrieval_ms']} | "
                 f"{r['input_tokens']} | {r['total_out_tokens']} ({r['thinking_tokens']}) | {r['tok_per_sec']} | "
                 f"{r['gen_ms']} | {r['peak_vram_gib']} | {r['context_relevance']}/5 | {r['faithfulness']}/5 | "
                 f"{r['answer_relevance']}/5 | {r['nepali_legal_quality']}/5 |\n"
             )
         f.write("\n## Generated Outputs\n")
         for r in rows:
-            f.write(f"\n### {r['case_id']} — `{r['model']}`\n**Judge Note:** {r['reason']}\n\n{r['answer']}\n")
+            c = case_info.get(r["case_id"], {})
+            title = c.get("title", r["case_id"])
+            query = c.get("query", "")
+            f.write(f"\n### {title} — `{r['model']}`\n")
+            if query:
+                f.write(f"**Question:** {query}\n\n")
+            f.write(f"**Judge Note:** {r['reason']}\n\n")
+            thinking_txt = (r.get("thinking") or "").strip()
+            if thinking_txt:
+                quoted = "\n".join(f"> {line}" if line else ">" for line in thinking_txt.splitlines())
+                f.write(f"**Thinking:**\n\n{quoted}\n\n")
+            f.write(f"**Answer:**\n\n{r['answer']}\n")
 
     status(f"Saved CSV -> {csv_path}")
     status(f"Saved Report -> {md_path}")
@@ -621,7 +645,7 @@ def push_results_to_github():
     try:
         subprocess.run(["git", "-C", BASE_DIR, "config", "user.name", "Kaggle Benchmark"], check=True)
         subprocess.run(["git", "-C", BASE_DIR, "config", "user.email", "benchmark@users.noreply.github.com"], check=True)
-        subprocess.run(["git", "-C", BASE_DIR, "add", "benchmark_results.csv", "benchmark_report.md"], check=True)
+        subprocess.run(["git", "-C", BASE_DIR, "add", f"benchmark_results{OUTPUT_SUFFIX}.csv", f"benchmark_report{OUTPUT_SUFFIX}.md"], check=True)
         diff = subprocess.run(["git", "-C", BASE_DIR, "diff", "--cached", "--quiet"])
         if diff.returncode == 0:
             status("No new benchmark changes to commit.")
@@ -633,6 +657,74 @@ def push_results_to_github():
         status("Pushed benchmark_results.csv and benchmark_report.md to GitHub.")
     except Exception as e:
         status(f"GitHub auto-push warning: {e}")
+
+
+def load_existing_outputs():
+    import csv
+
+    csv_candidates = [
+        p for p in [
+            os.path.join(BASE_DIR, f"benchmark_results{OUTPUT_SUFFIX}.csv"),
+            os.path.join(BASE_DIR, "benchmark_results.csv"),
+            os.path.join(BASE_DIR, "benchmark_results (1).csv"),
+        ]
+        if os.path.exists(p)
+    ]
+    csv_path = csv_candidates[0] if csv_candidates else None
+    md_path = os.path.join(BASE_DIR, f"benchmark_report{OUTPUT_SUFFIX}.md")
+    if not os.path.exists(md_path):
+        md_path = os.path.join(BASE_DIR, "benchmark_report.md")
+    if not csv_path or not os.path.exists(md_path):
+        status("No existing benchmark CSV/report found to evaluate.")
+        return []
+
+    with open(md_path, "r", encoding="utf-8") as f:
+        md_text = f.read()
+
+    title_to_id = {c["title"]: c["id"] for c in TEST_CASES}
+    answers = {}
+    thinkings = {}
+    section_pat = re.compile(
+        r"^###\s+(.+?)\s+—\s+`([^`]+)`\s*\n(?:\*\*Question:\*\*[^\n]*\n\n)?\*\*Judge Note:\*\*[^\n]*\n\n([\s\S]*?)(?=\n###\s+|\Z)",
+        re.MULTILINE,
+    )
+    for m in section_pat.finditer(md_text):
+        raw_case, model_name, body = m.group(1).strip(), m.group(2), m.group(3)
+        case_id = title_to_id.get(raw_case, raw_case)
+        body = re.sub(r"<turn\|>|<\|[^>]+\|>", "", body).strip()
+        think_txt = ""
+        resp_match = re.search(r"\*\*(?:Response|Answer):\*\*\s*\n\n([\s\S]*)$", body)
+        if resp_match:
+            ans = resp_match.group(1).strip()
+            think_match = re.search(r"\*\*Thinking:\*\*\s*\n\n([\s\S]*?)\n\n\*\*(?:Response|Answer):\*\*", body)
+            if think_match:
+                think_txt = re.sub(r"^>\s?", "", think_match.group(1), flags=re.MULTILINE).strip()
+        else:
+            ans = body
+        answers[(case_id, model_name)] = ans
+        if think_txt:
+            thinkings[(case_id, model_name)] = think_txt
+
+    rows = []
+    with open(csv_path, "r", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            key = (r["case_id"], r["model"])
+            rows.append({
+                "case_id": r["case_id"],
+                "model": r["model"],
+                "input_tokens": int(r["input_tokens"]),
+                "thinking_tokens": int(r["thinking_tokens"]),
+                "answer_tokens": int(r["answer_tokens"]),
+                "total_out_tokens": int(r["total_out_tokens"]),
+                "tok_per_sec": float(r["tok_per_sec"]),
+                "gen_ms": float(r["gen_ms"]),
+                "peak_vram_gib": float(r["peak_vram_gib"]),
+                "peak_per_gpu": r["peak_per_gpu"],
+                "thinking": thinkings.get(key, ""),
+                "answer": answers.get(key, ""),
+            })
+    status(f"Loaded {len(rows)} existing outputs from {os.path.basename(csv_path)} & benchmark_report.md")
+    return rows
 
 
 def main():
@@ -668,13 +760,17 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
+    eval_existing = env_bool("EVAL_EXISTING", False) or ("--eval-existing" in sys.argv)
     all_outputs = []
-    if RUN_LOCAL_GEMMA:
+    if eval_existing:
+        all_outputs.extend(load_existing_outputs())
+    elif RUN_LOCAL_GEMMA:
         all_outputs.extend(run_gemma_suite(prepared_cases))
         save_reports([{**r, **next(c["retrieval_meta"] for c in prepared_cases if c["id"] == r["case_id"]),
                        "context_relevance": 0, "faithfulness": 0, "answer_relevance": 0,
                        "nepali_legal_quality": 0, "reason": "Pending judge"} for r in all_outputs])
-    all_outputs.extend(run_gemini_suite(prepared_cases))
+    if eval_existing or RUN_GEMINI:
+        all_outputs.extend(run_gemini_suite(prepared_cases))
 
     evaluated = judge_outputs(prepared_cases, all_outputs)
     save_reports(evaluated)
